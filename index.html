@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#171329">
+  <title>Gold Clicker — Telegram Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #171329;
+      --panel: #241e3d;
+      --panel-2: #30274d;
+      --gold: #ffd76a;
+      --gold-2: #f2ad36;
+      --text: #fffaf0;
+      --muted: #bcb4d0;
+      --green: #83e0ae;
+      --danger: #ff9a9a;
+      --radius: 22px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text);
+      background: radial-gradient(circle at 50% -10%, #44345f 0, var(--bg) 48%);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(22px, env(safe-area-inset-bottom));
+    }
+    .app { width: min(100%, 520px); margin: 0 auto; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin: 8px 2px 18px; }
+    .brand { font-weight:900; letter-spacing:1.5px; font-size:20px; }
+    .brand span { color:var(--gold); }
+    .user-chip { color:var(--muted); font-size:12px; max-width:45%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .panel { background:linear-gradient(145deg, rgba(48,39,77,.96), rgba(36,30,61,.96)); border:1px solid rgba(255,255,255,.08); border-radius:var(--radius); padding:18px; box-shadow:0 12px 35px rgba(0,0,0,.18); }
+    .balance-card { text-align:center; padding:22px 18px 20px; }
+    .eyebrow { color:var(--muted); text-transform:uppercase; font-weight:700; font-size:11px; letter-spacing:1.8px; }
+    .balance { font-size:clamp(38px, 12vw, 54px); font-weight:900; line-height:1.15; color:var(--gold); margin:7px 0 2px; font-variant-numeric:tabular-nums; }
+    .subline { color:var(--muted); font-size:13px; }
+    .coin-wrap { display:flex; justify-content:center; margin:20px auto 12px; }
+    .coin {
+      width:172px; height:172px; border-radius:50%; border:7px solid #ffe9a1;
+      background:radial-gradient(circle at 32% 25%, #fff1a8 0 7%, #ffd65c 22%, #f0a928 67%, #bd741b 100%);
+      box-shadow:0 9px 0 #9c5e1b, 0 18px 35px rgba(0,0,0,.35), inset 0 0 0 5px rgba(255,255,255,.23);
+      color:#8d5317; font-size:76px; font-weight:900; cursor:pointer; user-select:none;
+      display:grid; place-items:center; transition:transform .08s ease; touch-action:manipulation;
+    }
+    .coin:active { transform:translateY(6px) scale(.97); box-shadow:0 3px 0 #9c5e1b, 0 10px 22px rgba(0,0,0,.3); }
+    .coin:focus-visible, button:focus-visible { outline:3px solid white; outline-offset:3px; }
+    .hint { color:var(--muted); font-size:13px; }
+    .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin-top:16px; }
+    .stat { background:rgba(255,255,255,.055); border-radius:15px; padding:12px 7px; text-align:center; }
+    .stat strong { display:block; font-size:19px; color:var(--gold); font-variant-numeric:tabular-nums; }
+    .stat span { color:var(--muted); font-size:10px; text-transform:uppercase; letter-spacing:.6px; }
+    .section-title { display:flex; justify-content:space-between; align-items:center; margin:22px 3px 11px; font-size:17px; font-weight:800; }
+    .section-title small { font-size:11px; font-weight:500; color:var(--muted); }
+    .shop-list { display:grid; gap:10px; }
+    .shop-item { display:flex; align-items:center; gap:12px; padding:13px; background:rgba(255,255,255,.045); border-radius:17px; }
+    .item-icon { width:44px; height:44px; border-radius:14px; display:grid; place-items:center; font-size:23px; background:rgba(255,215,106,.13); flex:none; }
+    .item-info { flex:1; min-width:0; }
+    .item-info b { display:block; font-size:14px; }
+    .item-info small { display:block; color:var(--muted); font-size:11px; margin-top:3px; line-height:1.35; }
+    .buy { border:0; border-radius:12px; background:linear-gradient(180deg,#ffe28a,#f2b83f); color:#53320b; font-weight:900; padding:10px 11px; min-width:84px; cursor:pointer; }
+    .buy:disabled { background:#514965; color:#aaa2b9; cursor:not-allowed; }
+    .bottom-row { display:flex; gap:10px; margin-top:16px; }
+    .secondary { flex:1; border:1px solid rgba(255,255,255,.12); border-radius:14px; padding:12px; background:rgba(255,255,255,.06); color:var(--text); font-weight:700; cursor:pointer; }
+    .note { margin:16px 4px 0; color:var(--muted); font-size:11px; line-height:1.5; text-align:center; }
+    .toast { position:fixed; left:50%; bottom:calc(22px + env(safe-area-inset-bottom)); transform:translate(-50%, 20px); opacity:0; pointer-events:none; background:#fff4d2; color:#49300c; padding:10px 16px; border-radius:999px; font-weight:800; font-size:13px; transition:.2s; box-shadow:0 8px 30px #0005; white-space:nowrap; }
+    .toast.show { opacity:1; transform:translate(-50%,0); }
+    .float { position:fixed; pointer-events:none; color:var(--gold); font-weight:900; font-size:24px; text-shadow:0 2px 8px #000; animation:floatUp .7s ease-out forwards; z-index:5; }
+    @keyframes floatUp { to { transform:translateY(-65px); opacity:0; } }
+    @media (max-width:360px) { .coin{width:148px;height:148px;font-size:65px}.panel{padding:15px}.buy{min-width:76px;padding:9px 8px} }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand">GOLD <span>CLICKER</span></div>
+      <div class="user-chip" id="userLabel">Гость</div>
+    </header>
+
+    <section class="panel balance-card" aria-label="Игровой баланс">
+      <div class="eyebrow">Твой баланс</div>
+      <div class="balance" id="balance">0 🪙</div>
+      <div class="subline" id="incomeLine">+1 монета за нажатие</div>
+      <div class="coin-wrap">
+        <button class="coin" id="coinButton" aria-label="Нажми, чтобы заработать монеты">₿</button>
+      </div>
+      <div class="hint">Нажимай на монету, чтобы заработать!</div>
+      <div class="stats">
+        <div class="stat"><strong id="clickPower">1</strong><span>За клик</span></div>
+        <div class="stat"><strong id="autoPower">0</strong><span>В секунду</span></div>
+        <div class="stat"><strong id="bestScore">0</strong><span>Рекорд</span></div>
+      </div>
+    </section>
+
+    <div class="section-title"><span>🛒 Магазин улучшений</span><small>Прокачай доход</small></div>
+    <section class="panel shop-list">
+      <div class="shop-item">
+        <div class="item-icon">👆</div>
+        <div class="item-info"><b>Сильный клик</b><small>Увеличивает доход за нажатие на +1. Цена растёт с каждым уровнем.</small></div>
+        <button class="buy" id="buyClick">50 🪙</button>
+      </div>
+      <div class="shop-item">
+        <div class="item-icon">🤖</div>
+        <div class="item-info"><b>Автокликер</b><small>Автоматически приносит монеты каждую секунду.</small></div>
+        <button class="buy" id="buyAuto">200 🪙</button>
+      </div>
+    </section>
+
+    <div class="bottom-row">
+      <button class="secondary" id="shareButton">↗ Поделиться результатом</button>
+      <button class="secondary" id="resetButton">Сбросить</button>
+    </div>
+    <p class="note">Прогресс сохраняется на этом устройстве. Это учебная игра: баланс и рекорд хранятся локально в браузере.</p>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+      const STORAGE_KEY = "gold-clicker-v1";
+      const defaults = { coins: 0, clickPower: 1, autoPower: 0, clickLevel: 0, autoLevel: 0, best: 0 };
+      let state = loadState();
+      let toastTimer;
+
+      const $ = (id) => document.getElementById(id);
+      const tg = window.Telegram?.WebApp;
+
+      function loadState() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+          return saved && typeof saved === "object" ? { ...defaults, ...saved } : { ...defaults };
+        } catch { return { ...defaults }; }
+      }
+      function saveState() {
+        state.best = Math.max(state.best, Math.floor(state.coins));
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+      }
+      function fmt(value) { return Math.floor(value).toLocaleString("ru-RU"); }
+      function clickCost() { return Math.floor(50 * Math.pow(1.65, state.clickLevel)); }
+      function autoCost() { return Math.floor(200 * Math.pow(1.75, state.autoLevel)); }
+
+      function render() {
+        $("balance").textContent = `${fmt(state.coins)} 🪙`;
+        $("clickPower").textContent = fmt(state.clickPower);
+        $("autoPower").textContent = fmt(state.autoPower);
+        $("bestScore").textContent = fmt(state.best);
+        $("incomeLine").textContent = `+${fmt(state.clickPower)} монет за нажатие`;
+        $("buyClick").textContent = `${fmt(clickCost())} 🪙`;
+        $("buyAuto").textContent = `${fmt(autoCost())} 🪙`;
+        $("buyClick").disabled = state.coins < clickCost();
+        $("buyAuto").disabled = state.coins < autoCost();
+      }
+      function notify(message) {
+        const el = $("toast");
+        el.textContent = message;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 1700);
+        if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
+      }
+      function addCoins(amount, x, y) {
+        state.coins += amount;
+        state.best = Math.max(state.best, Math.floor(state.coins));
+        saveState();
+        render();
+        if (x != null && y != null) {
+          const float = document.createElement("div");
+          float.className = "float";
+          float.textContent = `+${fmt(amount)} 🪙`;
+          float.style.left = `${x}px`;
+          float.style.top = `${y}px`;
+          document.body.appendChild(float);
+          setTimeout(() => float.remove(), 750);
+        }
+      }
+
+      $("coinButton").addEventListener("click", (event) => {
+        addCoins(state.clickPower, event.clientX, event.clientY);
+        if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
+      });
+      $("buyClick").addEventListener("click", () => {
+        const cost = clickCost();
+        if (state.coins < cost) return;
+        state.coins -= cost;
+        state.clickLevel += 1;
+        state.clickPower += 1;
+        saveState(); render(); notify("Сила клика увеличена!");
+      });
+      $("buyAuto").addEventListener("click", () => {
+        const cost = autoCost();
+        if (state.coins < cost) return;
+        state.coins -= cost;
+        state.autoLevel += 1;
+        state.autoPower += 1;
+        saveState(); render(); notify("Автокликер куплен!");
+      });
+      $("resetButton").addEventListener("click", () => {
+        const confirmed = window.confirm("Сбросить весь игровой прогресс?");
+        if (!confirmed) return;
+        state = { ...defaults };
+        saveState(); render(); notify("Прогресс сброшен");
+      });
+      $("shareButton").addEventListener("click", () => {
+        const message = `Я собрал(а) ${fmt(state.coins)} монет в Gold Clicker! 🪙 Попробуй побить мой рекорд: ${fmt(state.best)}.`;
+        if (tg?.switchInlineQuery) {
+          tg.switchInlineQuery(message, []);
+        } else if (navigator.share) {
+          navigator.share({ title: "Gold Clicker", text: message }).catch(() => {});
+        } else if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(message).then(() => notify("Результат скопирован!")).catch(() => notify(message));
+        } else {
+          notify(message);
+        }
+      });
+
+      // Автоматический доход начисляется один раз в секунду.
+      setInterval(() => {
+        if (state.autoPower > 0) addCoins(state.autoPower);
+      }, 1000);
+
+      if (tg) {
+        tg.ready();
+        tg.expand();
+        try { tg.setHeaderColor("#171329"); tg.setBackgroundColor("#171329"); } catch {}
+        const user = tg.initDataUnsafe?.user;
+        if (user) $("userLabel").textContent = user.first_name || user.username || "Игрок";
+        if (tg.MainButton) tg.MainButton.hide();
+      }
+      render();
+    })();
+  </script>
+</body>
+</html>
